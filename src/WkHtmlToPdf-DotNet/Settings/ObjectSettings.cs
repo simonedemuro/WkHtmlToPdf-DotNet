@@ -1,6 +1,7 @@
-﻿using System;
-using WkHtmlToPdfDotNet.Contracts;
+using System;
+using System.IO;
 using System.Text;
+using WkHtmlToPdfDotNet.Contracts;
 
 namespace WkHtmlToPdfDotNet
 {
@@ -54,7 +55,59 @@ namespace WkHtmlToPdfDotNet
 
         public LoadSettings LoadSettings { get; set; } = new LoadSettings();
 
+        public WatermarkSettings WatermarkSettings { get; set; } = new WatermarkSettings();
+
         public byte[] GetContent()
-            => HtmlContent != null ? (Encoding ?? Encoding.UTF8).GetBytes(HtmlContent) : Array.Empty<byte>();
+        {
+            string html = HtmlContent;
+
+            if (string.IsNullOrWhiteSpace(html)
+                && WatermarkSettings != null
+                && WatermarkSettings.Enabled
+                && WatermarkSettings.ApplyToLocalFilePages)
+            {
+                html = TryReadLocalPageHtml();
+            }
+
+            if (string.IsNullOrWhiteSpace(html))
+            {
+                return Array.Empty<byte>();
+            }
+
+            if (WatermarkSettings != null && WatermarkSettings.Enabled)
+            {
+                html = HtmlWatermarkTransformer.ApplyHeaderStamp(html, WatermarkSettings.Text);
+            }
+
+            return (Encoding ?? Encoding.UTF8).GetBytes(html);
+        }
+
+        private string TryReadLocalPageHtml()
+        {
+            if (string.IsNullOrWhiteSpace(Page))
+            {
+                return null;
+            }
+
+            if (Page == "-")
+            {
+                return null;
+            }
+
+            if (Uri.TryCreate(Page, UriKind.Absolute, out Uri uri))
+            {
+                if (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                {
+                    return null;
+                }
+            }
+
+            if (!File.Exists(Page))
+            {
+                return null;
+            }
+
+            return File.ReadAllText(Page, Encoding ?? Encoding.UTF8);
+        }
     }
 }

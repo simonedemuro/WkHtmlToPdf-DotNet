@@ -65,6 +65,32 @@ If Out property is empty string (defined in GlobalSettings) result is saved in b
 byte[] pdf = converter.Convert(doc);
 ```
 
+### Watermark (fork extension)
+This fork adds optional watermark support to `ObjectSettings` so watermark markup is injected before conversion.
+
+```csharp
+var doc = new HtmlToPdfDocument()
+{
+    GlobalSettings = { Out = "voucher.pdf" },
+    Objects = {
+        new ObjectSettings()
+        {
+            Page = "voucher.html",
+            WatermarkSettings =
+            {
+                Enabled = true,
+                Text = "order not payed"
+            }
+        }
+    }
+};
+```
+
+Notes:
+- Watermark styling follows the header-stamp layout (same behavior as attempt 5 in this repo tooling).
+- For local file pages, watermark injection reads and transforms the HTML content before conversion.
+- For remote pages (`http`/`https`), set `HtmlContent` if watermark injection is required.
+
 If Out property is defined in document then file is saved to disk:
 ```csharp
 var doc = new HtmlToPdfDocument()
